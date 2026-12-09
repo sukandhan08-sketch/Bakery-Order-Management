@@ -1,0 +1,10 @@
+import {Router} from "express";
+import Product from "../models/Product.js";
+import {protect,adminOnly} from "../middleware/auth.js";
+const router=Router();
+router.get("/",async(req,res,next)=>{try{res.json(await Product.find({available:true}).sort({createdAt:-1}));}catch(e){next(e);}});
+router.get("/:id",async(req,res,next)=>{try{const p=await Product.findById(req.params.id);if(!p)return res.status(404).json({message:"Product not found"});res.json(p);}catch(e){next(e);}});
+router.post("/",protect,adminOnly,async(req,res,next)=>{try{const {name,price}=req.body;if(!name||price===undefined||Number(price)<0)return res.status(400).json({message:"Valid name and price required"});const p=await Product.create(req.body);res.status(201).json(p);}catch(e){next(e);}});
+router.put("/:id",protect,adminOnly,async(req,res,next)=>{try{const p=await Product.findByIdAndUpdate(req.params.id,req.body,{new:true,runValidators:true});if(!p)return res.status(404).json({message:"Product not found"});res.json(p);}catch(e){next(e);}});
+router.delete("/:id",protect,adminOnly,async(req,res,next)=>{try{const p=await Product.findByIdAndDelete(req.params.id);if(!p)return res.status(404).json({message:"Product not found"});res.json({message:"Product deleted"});}catch(e){next(e);}});
+export default router;
